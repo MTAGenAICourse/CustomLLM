@@ -1,0 +1,45 @@
+{
+  "test_cases": [
+    {
+      "question": "What is the company's remote work policy?",
+      "expected_answer": "Employees can work remotely up to 3 days per week. Full remote requires VP approval.",
+      "expected_sources": [
+        "hr_policy.txt"
+      ],
+      "category": "policy"
+    },
+    {
+      "question": "How many PTO days do employees get after 3 years?",
+      "expected_answer": "20 days of PTO for employees with 3-5 years of service",
+      "expected_sources": [
+        "hr_policy.txt"
+      ],
+      "category": "benefits"
+    },
+    {
+      "question": "What products does the company offer?",
+      "expected_answer": "CloudManager Pro, DataSync, and SecureVault",
+      "expected_sources": [
+        "company_info.txt",
+        "product_docs.txt"
+      ],
+      "category": "products"
+    },
+    {
+      "question": "What is the pricing for CloudManager Pro?",
+      "expected_answer": "Starter $99/month, Professional $299/month, Enterprise custom pricing",
+      "expected_sources": [
+        "product_docs.txt"
+      ],
+      "category": "pricing"
+    },
+    {
+      "question": "What are the company core hours?",
+      "expected_answer": "Core hours are 10 AM to 3 PM, during which attendance is mandatory",
+      "expected_sources": [
+        "hr_policy.txt"
+      ],
+      "category": "policy"
+    }
+  ]
+}
