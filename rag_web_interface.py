@@ -12,12 +12,19 @@ from pathlib import Path
 from dotenv import load_dotenv
 load_dotenv()
 
+# Set OPENAI_CHAT_MODEL / OPENAI_EMBEDDING_MODEL in .env to use other models or deployments
+CHAT_MODEL = os.getenv("OPENAI_CHAT_MODEL", "gpt-3.5-turbo")
+EMBEDDING_MODEL = os.getenv("OPENAI_EMBEDDING_MODEL", "text-embedding-3-small")
+
 # Check for required packages
 try:
     import gradio as gr
 except ImportError:
     print("Please install gradio: pip install gradio")
     exit(1)
+
+# Gradio 6 keeps the chat history as role/content messages; earlier versions use (question, answer) pairs
+GRADIO_MESSAGES = int(gr.__version__.split(".")[0]) >= 6
 
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_community.document_loaders import TextLoader, PyPDFLoader
@@ -68,14 +75,14 @@ class WebRAG:
             self.stats["chunks"] = len(chunks)
             
             # Create embeddings
-            embeddings = OpenAIEmbeddings(model="text-embedding-3-small")
+            embeddings = OpenAIEmbeddings(model=EMBEDDING_MODEL)
             self.vectorstore = FAISS.from_documents(
                 documents=chunks,
                 embedding=embeddings
             )
             
             # Setup LLM and retriever
-            self.llm = ChatOpenAI(model="gpt-3.5-turbo", temperature=0.7)
+            self.llm = ChatOpenAI(model=CHAT_MODEL, temperature=0.7)
             self.retriever = self.vectorstore.as_retriever(search_kwargs={"k": 3})
             self.chat_history = []
             
@@ -202,7 +209,11 @@ def create_interface():
     def ask_question(question, history):
         answer, sources = rag.ask(question)
         history = history or []
-        history.append((question, answer))
+        if GRADIO_MESSAGES:
+            history.append({"role": "user", "content": question})
+            history.append({"role": "assistant", "content": answer})
+        else:
+            history.append((question, answer))
         return history, sources, ""
     
     def reset_chat():

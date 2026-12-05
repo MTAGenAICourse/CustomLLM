@@ -14,6 +14,10 @@ from enum import Enum
 from dotenv import load_dotenv
 load_dotenv()
 
+# Set OPENAI_CHAT_MODEL / OPENAI_EMBEDDING_MODEL in .env to use other models or deployments
+OPENAI_CHAT_MODEL = os.getenv("OPENAI_CHAT_MODEL", "gpt-3.5-turbo")
+OPENAI_EMBEDDING_MODEL = os.getenv("OPENAI_EMBEDDING_MODEL", "text-embedding-ada-002")
+
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_community.document_loaders import (
     TextLoader,
@@ -44,7 +48,7 @@ class RAGChatbotAdvanced:
         documents_dir: str = "./documents",
         vectorstore_path: str = "./vectorstore_faiss",
         llm_provider: LLMProvider = LLMProvider.OPENAI,
-        model_name: str = "gpt-3.5-turbo",
+        model_name: str = OPENAI_CHAT_MODEL,
         chunk_size: int = 1000,
         chunk_overlap: int = 200,
         memory_k: int = 5  # Number of conversation turns to remember
@@ -110,7 +114,7 @@ class RAGChatbotAdvanced:
                     deployment=os.environ.get("AZURE_EMBEDDING_DEPLOYMENT"),
                     openai_api_version=os.environ.get("AZURE_API_VERSION", "2024-02-15-preview"),
                 )
-            return OpenAIEmbeddings()
+            return OpenAIEmbeddings(model=OPENAI_EMBEDDING_MODEL)
         
         elif self.llm_provider == LLMProvider.GEMINI:
             from langchain_google_genai import GoogleGenerativeAIEmbeddings
@@ -281,7 +285,7 @@ def example_openai():
     chatbot = RAGChatbotAdvanced(
         documents_dir="./documents",
         llm_provider=LLMProvider.OPENAI,
-        model_name="gpt-3.5-turbo"
+        model_name=OPENAI_CHAT_MODEL
     )
     
     if chatbot.initialize():

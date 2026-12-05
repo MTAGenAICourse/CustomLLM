@@ -71,6 +71,18 @@ OPENAI_API_KEY="sk-your-api-key-here"
 
 **⚠️ Important:** Use `=` not `==` in the .env file!
 
+Optional settings in `.env`:
+
+| Variable | Default | Use it for |
+|----------|---------|------------|
+| `OPENAI_CHAT_MODEL` | `gpt-3.5-turbo` | The chat model, or the name of your chat deployment |
+| `OPENAI_EMBEDDING_MODEL` | `text-embedding-3-small` (`text-embedding-ada-002` in `rag_streamlit.py` and `rag_chatbot_advanced.py`) | The embedding model, or the name of your embedding deployment |
+| `OPENAI_BASE_URL` | OpenAI | Another OpenAI-compatible endpoint |
+
+**Microsoft Foundry / Azure OpenAI:** set `OPENAI_API_KEY` to the key of your resource, `OPENAI_BASE_URL=https://<your-resource>.openai.azure.com/openai/v1/`, and the two model variables to the names of your deployments. A model name that is not deployed gives `404 - The API deployment for this resource does not exist`.
+
+**After changing the embedding model, delete the saved index folders** (`vectorstore/`, `vectorstore_faiss/`, `vectorstore_streamlit/`): vectors from two embedding models cannot be compared.
+
 ### 4. Add Your Documents
 
 Place your documents in the `documents/` folder:
@@ -190,7 +202,7 @@ evaluator.print_report()
 | `CHUNK_SIZE` | `1000` | Characters per chunk |
 | `CHUNK_OVERLAP` | `200` | Overlap between chunks |
 | `RETRIEVAL_K` | `4` | Number of chunks to retrieve |
-| `MODEL_NAME` | `gpt-3.5-turbo` | LLM model to use |
+| `MODEL_NAME` | `gpt-3.5-turbo`, or `OPENAI_CHAT_MODEL` from `.env` | LLM model to use |
 | `TEMPERATURE` | `0.7` | Response creativity (0-1) |
 
 ## 🎓 For Educators
@@ -217,6 +229,12 @@ Always use the venv Python:
 ### "API key not found"
 - Check `.env` file exists and uses `=` not `==`
 - Ensure `python-dotenv` is loading (check imports)
+
+### "404 - The API deployment for this resource does not exist"
+- The model name is not available on your endpoint: set `OPENAI_CHAT_MODEL` and `OPENAI_EMBEDDING_MODEL` in `.env`
+
+### The Gradio chat shows "Error"
+- Gradio 6 changed the chat history format; `rag_web_interface.py` now supports both. Update the file.
 
 ### "Rate limit exceeded"
 - Add credits to your OpenAI account
