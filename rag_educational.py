@@ -17,6 +17,10 @@ from datetime import datetime
 from dotenv import load_dotenv
 load_dotenv()
 
+# Set OPENAI_CHAT_MODEL / OPENAI_EMBEDDING_MODEL in .env to use other models or deployments
+CHAT_MODEL = os.getenv("OPENAI_CHAT_MODEL", "gpt-3.5-turbo")
+EMBEDDING_MODEL = os.getenv("OPENAI_EMBEDDING_MODEL", "text-embedding-3-small")
+
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_community.document_loaders import TextLoader, PyPDFLoader
 from langchain_community.vectorstores import FAISS
@@ -251,7 +255,7 @@ class RAGEducational:
         self.logger.info(f"\n   ⏳ Creating embeddings for {len(chunks)} chunks...")
         self.logger.info(f"      (This calls the OpenAI Embeddings API)")
         
-        embeddings = OpenAIEmbeddings(model="text-embedding-3-small")
+        embeddings = OpenAIEmbeddings(model=EMBEDDING_MODEL)
         
         # Show what an embedding looks like
         if chunks:
@@ -296,8 +300,8 @@ class RAGEducational:
         
         self.logger.info(f"\n   ❓ Query: \"{query}\"")
         
-        # Convert query to embedding
-        embeddings = OpenAIEmbeddings()
+        # Convert query to embedding (same model as the index)
+        embeddings = OpenAIEmbeddings(model=EMBEDDING_MODEL)
         query_embedding = embeddings.embed_query(query)
         
         self.logger.info(f"\n   🔢 Query Embedding:")
@@ -346,12 +350,12 @@ class RAGEducational:
         self.logger.info(f"      2. LLM (GPT) → generates natural language answers")
         self.logger.info(f"      3. Memory → maintains conversation context")
         
-        self.llm = ChatOpenAI(model="gpt-3.5-turbo", temperature=0.7)
+        self.llm = ChatOpenAI(model=CHAT_MODEL, temperature=0.7)
         self.retriever = self.vectorstore.as_retriever(search_kwargs={"k": 3})
         self.chat_history = []
         
         self.logger.info(f"\n   ✓ Chain ready!")
-        self.logger.info(f"   ✓ Model: gpt-3.5-turbo")
+        self.logger.info(f"   ✓ Model: {CHAT_MODEL}")
         self.logger.info(f"   ✓ Retrieval k: 3")
     
     # -------------------------------------------------------------------------

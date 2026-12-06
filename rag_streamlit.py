@@ -35,7 +35,9 @@ class Config:
     VECTORSTORE_PATH = "./vectorstore_streamlit"
     CHUNK_SIZE = 1000
     CHUNK_OVERLAP = 200
-    MODEL_NAME = "gpt-3.5-turbo"
+    # Set OPENAI_CHAT_MODEL / OPENAI_EMBEDDING_MODEL in .env to use other models or deployments
+    MODEL_NAME = os.getenv("OPENAI_CHAT_MODEL", "gpt-3.5-turbo")
+    EMBEDDING_MODEL = os.getenv("OPENAI_EMBEDDING_MODEL", "text-embedding-ada-002")
     RETRIEVAL_K = 4
 
 
@@ -60,7 +62,7 @@ class RAGChatbot:
                 st.error("⚠️ OPENAI_API_KEY not found in environment variables!")
                 return False
             
-            self.embeddings = OpenAIEmbeddings()
+            self.embeddings = OpenAIEmbeddings(model=Config.EMBEDDING_MODEL)
             self.llm = ChatOpenAI(
                 model_name=Config.MODEL_NAME,
                 temperature=0.7
