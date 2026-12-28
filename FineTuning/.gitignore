@@ -1,0 +1,9 @@
+# The parent .gitignore ignores documents/ (your own RAG files). The fine-tuning labs need these.
+!documents/
+
+# Downloaded models, the trained adapter and generated output
+Qwen3-0.6B-fp16-ov/
+finetune_out/
+output/
+*.png
+!image/*.png

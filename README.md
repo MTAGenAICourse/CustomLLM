@@ -4,6 +4,9 @@ A complete RAG (Retrieval-Augmented Generation) solution using LangChain to crea
 
 **Compatible with Python 3.14+ and LangChain 1.x**
 
+> **Fine-tuning:** the labs for fine-tuning images and text (LoRA on a laptop CPU, run with OpenVINO) are in
+> [FineTuning/](FineTuning/README.md), with the PAGA-5 slide deck.
+
 ## 🚀 Features
 
 - **Multi-format Document Support**: Load PDF, TXT, DOCX files
