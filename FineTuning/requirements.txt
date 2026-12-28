@@ -1,0 +1,14 @@
+# Fine-tuning labs. Install from this folder:  pip install -r requirements.txt
+openai>=1.60               # Lab 37: the teacher model (Azure OpenAI / Foundry, or any OpenAI-compatible endpoint)
+python-dotenv>=1.0         # Lab 37: reads .env
+huggingface_hub>=0.30      # `hf download` for the OpenVINO models
+
+# --- Lab 38: LoRA fine-tuning on the CPU ---
+torch>=2.4                 # CPU build is enough: pip install torch --index-url https://download.pytorch.org/whl/cpu
+transformers>=4.51         # Qwen3 support
+peft>=0.14                 # LoRA adapters
+
+# --- Lab 39 and the image script: run on the laptop with OpenVINO ---
+openvino-genai>=2025.1
+numpy
+pillow                     # image/image_gen_ov_finetuned.py
