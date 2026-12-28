@@ -2,7 +2,11 @@
 
 One section per sample, in the order of the slides: what to run, what to show in the code, what the class should
 see, and what to open if there is no time to wait. Slide numbers are those of
-[PAGA-5-CustomLLM-FineTuning_v2.pptx](PAGA-5-CustomLLM-FineTuning_v2.pptx) (37 slides).
+[PAGA-5-CustomLLM-FineTuning_v2.pptx](https://github.com/MTAGenAICourse/CustomLLM/blob/main/FineTuning/PAGA-5-CustomLLM-FineTuning_v2.pptx) (37 slides).
+
+**On GitHub, to show in class:** [github.com/MTAGenAICourse/CustomLLM/tree/main/FineTuning](https://github.com/MTAGenAICourse/CustomLLM/tree/main/FineTuning)
+
+The links to code and files below open on GitHub, on the `main` branch, at the right line.
 
 The commands were run on this laptop on 2026-12-28. The times come from that run, on the CPU, with other work going on,
 so expect the same or a bit faster.
@@ -84,7 +88,7 @@ Nothing needs a reset. Running a step again replaces its own files.
 
 **Notice:** Hokusai still looks like a landscape, because the prints share a layout. Van Gogh turns to fog.
 
-**In the code:** [image_gen_ov_reference.py, line 72](image/image_gen_ov_reference.py#L72), `get_style_reference`.
+**In the code:** [image_gen_ov_reference.py, line 72](https://github.com/MTAGenAICourse/CustomLLM/blob/main/FineTuning/image/image_gen_ov_reference.py#L72), `get_style_reference`.
 
 ### Step 2. Words only (slide 17, exercise 1)
 
@@ -163,11 +167,11 @@ Wrote 37 train -> output\tickets_trial\tickets_train.jsonl
 
 **Say:** a big model writes the tickets, a separate call labels them, and we keep only those where the two agree.
 
-**In the code:** [the plan, line 49](Custom_lab37_finetune_dataset.py#L49);
-[the separate labelling call, line 137](Custom_lab37_finetune_dataset.py#L137);
-[the filter, line 146](Custom_lab37_finetune_dataset.py#L146).
+**In the code:** [the plan, line 49](https://github.com/MTAGenAICourse/CustomLLM/blob/main/FineTuning/Custom_lab37_finetune_dataset.py#L49);
+[the separate labelling call, line 137](https://github.com/MTAGenAICourse/CustomLLM/blob/main/FineTuning/Custom_lab37_finetune_dataset.py#L137);
+[the filter, line 146](https://github.com/MTAGenAICourse/CustomLLM/blob/main/FineTuning/Custom_lab37_finetune_dataset.py#L146).
 
-**No network?** Open the finished set, [tickets_train.jsonl](finetune_data/tickets_train.jsonl): 359 tickets. The next labs use that one, not the trial.
+**No network?** Open the finished set, [tickets_train.jsonl](https://github.com/MTAGenAICourse/CustomLLM/blob/main/FineTuning/finetune_data/tickets_train.jsonl): 359 tickets. The next labs use that one, not the trial.
 
 ### Step 7. How small is the adapter? (slides 24–25)
 
@@ -199,10 +203,10 @@ Training took 12.7 min for 45 steps.
 
 **Say:** the loss goes down because the model gets better at writing our records. After one pass it has the format and the team names. Severity is harder (56%): that is what the other two epochs are for.
 
-**In the code:** [labels of −100, line 110: only the answer is graded](Custom_lab38_finetune_lora.py#L110);
-[the LoRA settings, line 157](Custom_lab38_finetune_lora.py#L157);
-[the training loop, line 171](Custom_lab38_finetune_lora.py#L171);
-[saving only the adapter, line 196](Custom_lab38_finetune_lora.py#L196).
+**In the code:** [labels of −100, line 110: only the answer is graded](https://github.com/MTAGenAICourse/CustomLLM/blob/main/FineTuning/Custom_lab38_finetune_lora.py#L110);
+[the LoRA settings, line 157](https://github.com/MTAGenAICourse/CustomLLM/blob/main/FineTuning/Custom_lab38_finetune_lora.py#L157);
+[the training loop, line 171](https://github.com/MTAGenAICourse/CustomLLM/blob/main/FineTuning/Custom_lab38_finetune_lora.py#L171);
+[saving only the adapter, line 196](https://github.com/MTAGenAICourse/CustomLLM/blob/main/FineTuning/Custom_lab38_finetune_lora.py#L196).
 
 **No time?** Slide 26 has the output of the full run: 26 minutes, loss 2.168 to 0.253.
 
@@ -213,7 +217,7 @@ Training took 12.7 min for 45 steps.
 1. Read **Calm data loss** aloud. Ask the class for product, severity and team before you open the correct record.
 2. Switch on **Show the three answers**. Only (c) sees that lost data is P1, even when the customer is calm.
 3. Go to **Several users, no workaround** and look for a ticket that (c) gets wrong too.
-4. Switch on **Run it live**, choose **Write your own**, and let a student write a ticket. The three answers take about 10 seconds. There is no answer key for a new ticket: check it against the [runbook](documents/support_runbook.md).
+4. Switch on **Run it live**, choose **Write your own**, and let a student write a ticket. The three answers take about 10 seconds. There is no answer key for a new ticket: check it against the [runbook](https://github.com/MTAGenAICourse/CustomLLM/blob/main/FineTuning/documents/support_runbook.md).
 
 **Say:** it is the same small model each time. Only the prompt or the adapter changes.
 
@@ -238,8 +242,8 @@ system                         valid JSON  product  severity   team  all three  
 
 These differ from slide 28 (0%, 33%, 83%) because 20 tickets are fewer than 75: here one ticket is 5 points. The order is the same.
 
-**In the code:** [adapter on and off, lines 92–97](Custom_lab39_finetune_openvino.py#L92);
-[chosen for each call, line 61](Custom_lab39_finetune_openvino.py#L61).
+**In the code:** [adapter on and off, lines 92–97](https://github.com/MTAGenAICourse/CustomLLM/blob/main/FineTuning/Custom_lab39_finetune_openvino.py#L92);
+[chosen for each call, line 61](https://github.com/MTAGenAICourse/CustomLLM/blob/main/FineTuning/Custom_lab39_finetune_openvino.py#L61).
 
 **Close with:** RAG gives a model your knowledge; fine-tuning gives it your behaviour (slide 21).
 
