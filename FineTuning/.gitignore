@@ -7,3 +7,10 @@ finetune_out/
 output/
 *.png
 !image/**/*.png
+
+# PowerPoint lock files
+~$*
+
+# Style sets fetched by image/download_style_set.py
+image/data/vangogh/
+image/data/hokusai/

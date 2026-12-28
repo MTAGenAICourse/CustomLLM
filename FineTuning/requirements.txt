@@ -12,3 +12,7 @@ peft>=0.14                 # LoRA adapters
 openvino-genai>=2025.1
 numpy
 pillow                     # image/image_gen_ov_finetuned.py
+
+# --- The visual lab ---
+streamlit>=1.67
+pandas
