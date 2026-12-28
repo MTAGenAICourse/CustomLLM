@@ -14,6 +14,7 @@ In these labs a 0.6B-parameter model learns to triage support tickets the way a 
 | Item | What it does |
 | --- | --- |
 | [image/image_gen_ov_finetuned.py](image/image_gen_ov_finetuned.py) | Part 1: image generation steered by a folder of reference images (img2img style conditioning with OpenVINO GenAI) |
+| [image/data/](image/data/) | The pictures of the image slides: `watercolors/` (a lighthouse, a sailing boat and a village, the "training set" of slides 5 and 7) and `photo/robot.png` (the start image of slide 6) |
 | [Custom_lab37_finetune_dataset.py](Custom_lab37_finetune_dataset.py) | Lab 37: build a training set by distillation. A large cloud model writes and labels support tickets |
 | [Custom_lab38_finetune_lora.py](Custom_lab38_finetune_lora.py) | Lab 38: LoRA fine-tuning of `Qwen/Qwen3-0.6B` on the CPU with PyTorch + PEFT, measured before and after |
 | [Custom_lab39_finetune_openvino.py](Custom_lab39_finetune_openvino.py) | Lab 39: run the adapter with OpenVINO GenAI and compare three systems: the base model, the runbook in the prompt, and the tuned model |
@@ -35,7 +36,7 @@ hf download OpenVINO/Qwen3-0.6B-fp16-ov --local-dir Qwen3-0.6B-fp16-ov
 
 | Lab | Needs |
 | --- | --- |
-| image | A Stable Diffusion model in OpenVINO format, e.g. `dreamlike_anime_1_0_ov/FP16` (see `README_IMAGE_GENERATION.md` in the OPENVINO-GENAI-SAMPLES repo), and a folder of 3–10 reference images |
+| image | A Stable Diffusion model in OpenVINO format: `stable-diffusion-v1-5-int8-ov`, the model of Lab 09 in the course repo (any Stable Diffusion model in OpenVINO format works). The reference pictures are in `image/data/` |
 | 37 | A `.env` here or in the parent folder with `AZURE_OPENAI_ENDPOINT`, `AZURE_OPENAI_API_KEY` and `AZURE_OPENAI_DEPLOYMENT`. Optional: its output is already in `finetune_data/` |
 | 38 | `torch`, `transformers` and `peft`. The first run downloads `Qwen/Qwen3-0.6B` (about 1.4 GB) to your Hugging Face cache |
 | 39 | `Qwen3-0.6B-fp16-ov` (see above) and the adapter that Lab 38 writes to `finetune_out/triage_lora/` |
@@ -45,9 +46,12 @@ The model folders, `finetune_out/` and `output/` are git-ignored.
 ## Run the labs
 
 ```powershell
-# Part 1: images. Generate with the style of your reference images.
-python image\image_gen_ov_finetuned.py <path>\dreamlike_anime_1_0_ov\FP16 "a lighthouse at dusk" --training-dir .\my_style_images --strength 0.6
-python image\image_gen_ov_finetuned.py <path>\dreamlike_anime_1_0_ov\FP16 "a portrait of a robot" --training-dir .\my_style_images --variations 4
+# Part 1: images (the exercises of slide 10). <model> = the stable-diffusion-v1-5-int8-ov folder of Lab 09
+python image\image_gen_ov_finetuned.py <model> "a castle on a hill" --num-steps 20
+python image\image_gen_ov_finetuned.py <model> "a castle on a hill" --training-dir image\data\watercolors --strength 0.6
+python image\image_gen_ov_finetuned.py <model> "a forest" --training-dir image\data\watercolors --strength 0.3   # then 0.6 and 0.9
+python image\image_gen_ov_finetuned.py <model> "a watercolor painting of a lighthouse on a cliff" --training-dir image\data\photo --strength 0.6
+python image\image_gen_ov_finetuned.py <model> "a mountain lake" --training-dir my_style --strength 0.6 --variations 3   # your own 5-10 pictures
 
 # Part 2: text
 python Custom_lab37_finetune_dataset.py --scale 0.1 --out-dir output/tickets_trial   # ~1 minute trial; the full set is in finetune_data/

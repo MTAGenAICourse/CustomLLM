@@ -6,4 +6,4 @@ Qwen3-0.6B-fp16-ov/
 finetune_out/
 output/
 *.png
-!image/*.png
+!image/**/*.png
