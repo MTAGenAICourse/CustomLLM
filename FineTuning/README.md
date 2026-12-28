@@ -3,7 +3,7 @@
 The labs for the fine-tuning lecture, in one folder. The RAG part is in the parent folder ([../README.md](../README.md))
 and in the PAGA-4 deck.
 
-Slides: [PAGA-5-CustomLLM-FineTuning.pptx](PAGA-5-CustomLLM-FineTuning.pptx), 24 slides with speaker notes.
+Slides: [PAGA-5-CustomLLM-FineTuning.pptx](PAGA-5-CustomLLM-FineTuning.pptx), 25 slides with speaker notes.
 Part 1 is about fine-tuning images and part 2 is about fine-tuning text. It ends with the same tickets answered with and without fine-tuning.
 
 RAG gives a model your **knowledge**. Fine-tuning gives it your **behaviour**: a fixed output format, your labels, your style.
@@ -13,8 +13,9 @@ In these labs a 0.6B-parameter model learns to triage support tickets the way a 
 
 | Item | What it does |
 | --- | --- |
-| [image/image_gen_ov_finetuned.py](image/image_gen_ov_finetuned.py) | Part 1: image generation steered by a folder of reference images (img2img style conditioning with OpenVINO GenAI) |
-| [image/data/](image/data/) | The pictures of the image slides: `watercolors/` (a lighthouse, a sailing boat and a village, the "training set" of slides 5 and 7) and `photo/robot.png` (the start image of slide 6) |
+| [image/image_gen_ov_reference.py](image/image_gen_ov_reference.py) | Part 1: image generation steered by a folder of reference images (image-to-image with OpenVINO GenAI). Not fine-tuning: no weights change |
+| [image/data/](image/data/) | The pictures of the image slides: `watercolors/` (a lighthouse, a sailing boat and a village, the reference folder of slides 5 and 7) and `photo/robot.png` (the start image of slide 6) |
+| [image/download_style_set.py](image/download_style_set.py) | Downloads two style sets for the exercises of slide 10 into `image/data/`: 8 Van Gogh paintings and 8 Hokusai prints. Public domain, from The Met's [Open Access](https://www.metmuseum.org/about-the-met/policies-and-documents/open-access) collection (CC0) |
 | [Custom_lab37_finetune_dataset.py](Custom_lab37_finetune_dataset.py) | Lab 37: build a training set by distillation. A large cloud model writes and labels support tickets |
 | [Custom_lab38_finetune_lora.py](Custom_lab38_finetune_lora.py) | Lab 38: LoRA fine-tuning of `Qwen/Qwen3-0.6B` on the CPU with PyTorch + PEFT, measured before and after |
 | [Custom_lab39_finetune_openvino.py](Custom_lab39_finetune_openvino.py) | Lab 39: run the adapter with OpenVINO GenAI and compare three systems: the base model, the runbook in the prompt, and the tuned model |
@@ -47,11 +48,11 @@ The model folders, `finetune_out/` and `output/` are git-ignored.
 
 ```powershell
 # Part 1: images (the exercises of slide 10). <model> = the stable-diffusion-v1-5-int8-ov folder of Lab 09
-python image\image_gen_ov_finetuned.py <model> "a castle on a hill" --num-steps 20
-python image\image_gen_ov_finetuned.py <model> "a castle on a hill" --training-dir image\data\watercolors --strength 0.6
-python image\image_gen_ov_finetuned.py <model> "a forest" --training-dir image\data\watercolors --strength 0.3   # then 0.6 and 0.9
-python image\image_gen_ov_finetuned.py <model> "a watercolor painting of a lighthouse on a cliff" --training-dir image\data\photo --strength 0.6
-python image\image_gen_ov_finetuned.py <model> "a mountain lake" --training-dir my_style --strength 0.6 --variations 3   # your own 5-10 pictures
+python image\download_style_set.py     # two style sets, about 2 MB
+python image\image_gen_ov_reference.py <model> "a castle on a hill, woodblock print"                                                  # 1 words only
+python image\image_gen_ov_reference.py <model> "a castle on a hill, woodblock print" -r image\data\hokusai --strength 0.6             # 2 the same words + Hokusai
+python image\image_gen_ov_reference.py <model> "a castle on a hill, woodblock print" -r image\data\hokusai --strength 0.3             # 3 then 0.6 and 0.9
+python image\image_gen_ov_reference.py <model> "a castle on a hill, oil painting" -r image\data\vangogh --strength 0.6 --variations 3   # 4 one picture per variation
 
 # Part 2: text
 python Custom_lab37_finetune_dataset.py --scale 0.1 --out-dir output/tickets_trial   # ~1 minute trial; the full set is in finetune_data/
@@ -61,9 +62,14 @@ python Custom_lab39_finetune_openvino.py          # base vs. runbook-in-prompt v
 python Custom_lab39_finetune_openvino.py --limit 20 --device GPU
 ```
 
-The image script does not train any weights. It conditions each generation on your reference images, so it
-shows the idea of fine-tuning images on a laptop. The slides point to DreamBooth and textual inversion,
-which do change the weights.
+The image script is not fine-tuning: no weights change. It starts each picture from your reference images, so they pass on
+their colours and layout. Add `--output <name>.png` to keep a picture; the default `output.png` is overwritten. What we saw:
+
+- **One composition (Hokusai):** the blend of the folder still gives a convincing print.
+- **Different compositions (Van Gogh):** the blend is a grey-green fog, and the result is an ordinary oil painting.
+  `--variations` starts from one picture at a time and keeps the brush strokes, but also copies the trees and hills.
+
+Fine-tuning (DreamBooth, textual inversion, LoRA) is what learns a style for any composition; see the slides.
 
 ## What the text labs measured
 

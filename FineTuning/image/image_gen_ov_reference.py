@@ -1,8 +1,13 @@
 """
-OpenVINO Stable Diffusion Image Generation with Fine-Tuning Support
+OpenVINO Stable Diffusion image generation steered by reference images.
 
-This script enables fine-tuned image generation using OpenVINO and Stable Diffusion
-by learning from a sample training set of images using textual inversion concepts.
+This is NOT fine-tuning: no weights change and nothing is trained. The pictures in
+--reference-dir are blended (a pixel average) into one start image for OpenVINO GenAI's
+Image2ImagePipeline, so they pass on their layout and colours to each generated picture.
+--strength sets how far the result may move away from that start image.
+Without --reference-dir the script is plain text-to-image.
+
+For real fine-tuning (a LoRA adapter that changes the model) see the text labs 37-39.
 """
 
 import argparse
@@ -16,56 +21,56 @@ from typing import List, Optional, Dict, Tuple
 import hashlib
 
 
-class ImageTrainingSet:
-    """Manages a training set of images for fine-tuning."""
+class ReferenceImages:
+    """The reference images of a folder: loaded, resized and blended into a start image."""
     
-    def __init__(self, training_dir: str, target_size: Tuple[int, int] = (512, 512)):
+    def __init__(self, reference_dir: str, target_size: Tuple[int, int] = (512, 512)):
         """
-        Initialize the training set.
+        Load the reference images.
         
         Args:
-            training_dir: Directory containing training images
+            reference_dir: Directory containing reference images
             target_size: Size to resize images to (width, height)
         """
-        self.training_dir = Path(training_dir)
+        self.reference_dir = Path(reference_dir)
         self.target_size = target_size
         self.images = []
         self.image_paths = []
         self.embeddings_cache = {}
         
-        if not self.training_dir.exists():
-            raise ValueError(f"Training directory does not exist: {training_dir}")
+        if not self.reference_dir.exists():
+            raise ValueError(f"Reference directory does not exist: {reference_dir}")
         
         self._load_images()
     
     def _load_images(self):
-        """Load all images from the training directory."""
+        """Load all images from the reference directory."""
         valid_extensions = {'.jpg', '.jpeg', '.png', '.bmp', '.webp'}
         
-        for file_path in self.training_dir.iterdir():
+        for file_path in self.reference_dir.iterdir():
             if file_path.suffix.lower() in valid_extensions:
                 try:
                     img = Image.open(file_path).convert('RGB')
                     img = img.resize(self.target_size, Image.LANCZOS)
                     self.images.append(np.array(img))
                     self.image_paths.append(str(file_path))
-                    print(f"Loaded training image: {file_path.name}")
+                    print(f"Loaded reference image: {file_path.name}")
                 except Exception as e:
                     print(f"Warning: Could not load image {file_path}: {e}")
         
         if not self.images:
-            raise ValueError(f"No valid images found in {self.training_dir}")
+            raise ValueError(f"No valid images found in {self.reference_dir}")
         
-        print(f"Loaded {len(self.images)} training images")
+        print(f"Loaded {len(self.images)} reference images")
     
     def get_average_features(self) -> np.ndarray:
-        """Compute average features from training images."""
+        """Compute average features from reference images."""
         # Stack all images and compute mean
         stacked = np.stack(self.images, axis=0)
         return np.mean(stacked, axis=0).astype(np.uint8)
     
     def get_style_reference(self) -> np.ndarray:
-        """Get a style reference by blending training images."""
+        """Get a style reference by blending reference images."""
         if len(self.images) == 1:
             return self.images[0]
         
@@ -79,14 +84,14 @@ class ImageTrainingSet:
         return np.clip(blended, 0, 255).astype(np.uint8)
     
     def get_random_reference(self) -> np.ndarray:
-        """Get a random image from the training set."""
+        """Get a random image from the reference images."""
         idx = np.random.randint(0, len(self.images))
         return self.images[idx]
     
     def save_metadata(self, output_path: str):
-        """Save training set metadata for reproducibility."""
+        """Save reference images metadata for reproducibility."""
         metadata = {
-            "training_dir": str(self.training_dir),
+            "reference_dir": str(self.reference_dir),
             "num_images": len(self.images),
             "target_size": self.target_size,
             "image_paths": self.image_paths,
@@ -97,33 +102,33 @@ class ImageTrainingSet:
             json.dump(metadata, f, indent=2)
     
     def _compute_hash(self) -> str:
-        """Compute a hash of the training set for identification."""
+        """Compute a hash of the reference images for identification."""
         hasher = hashlib.md5()
         for img in self.images:
             hasher.update(img.tobytes())
         return hasher.hexdigest()
 
 
-class FineTunedGenerator:
-    """Generator that uses training images to influence generation."""
+class ReferenceGuidedGenerator:
+    """Generator that steers each picture with reference images (image-to-image). The weights do not change."""
     
     def __init__(
         self, 
         model_dir: str, 
         device: str = "CPU",
-        training_set: Optional[ImageTrainingSet] = None
+        references: Optional[ReferenceImages] = None
     ):
         """
-        Initialize the fine-tuned generator.
+        Initialize the generator.
         
         Args:
             model_dir: Path to the OpenVINO model
             device: Device to run inference on (CPU, GPU, NPU)
-            training_set: Optional training set for fine-tuning
+            references: Optional reference images (no training: they condition the generation)
         """
         self.model_dir = model_dir
         self.device = device
-        self.training_set = training_set
+        self.references = references
         
         print(f"Initializing Text2ImagePipeline on {device}...")
         self.text2img_pipe = openvino_genai.Text2ImagePipeline(model_dir, device)
@@ -150,11 +155,11 @@ class FineTunedGenerator:
         negative_prompt: str = ""
     ) -> Image.Image:
         """
-        Generate an image with style transfer from training set.
+        Generate an image with style transfer from the reference images.
         
         Args:
             prompt: Text prompt for generation
-            style_image: Optional specific style image (uses training set if None)
+            style_image: Optional specific style image (uses reference images if None)
             width: Output image width
             height: Output image height
             strength: How much to apply the style (0.0-1.0)
@@ -165,10 +170,10 @@ class FineTunedGenerator:
         Returns:
             Generated PIL Image
         """
-        # Get style reference from training set if not provided
-        if style_image is None and self.training_set is not None:
-            style_image = self.training_set.get_style_reference()
-            print("Using blended style reference from training set")
+        # Get style reference from the reference images if not provided
+        if style_image is None and self.references is not None:
+            style_image = self.references.get_style_reference()
+            print("Using blended style reference from the reference images")
         
         if style_image is not None and self.has_img2img:
             # Use img2img pipeline with style image
@@ -214,7 +219,7 @@ class FineTunedGenerator:
         num_inference_steps: int = 30
     ) -> List[Image.Image]:
         """
-        Generate multiple variations based on training set.
+        Generate multiple variations based on the reference images.
         
         Args:
             base_prompt: Base text prompt
@@ -233,9 +238,9 @@ class FineTunedGenerator:
         for i in range(num_variations):
             print(f"Generating variation {i+1}/{num_variations}...")
             
-            # Get a random reference from training set for each variation
-            if self.training_set is not None:
-                style_image = self.training_set.get_random_reference()
+            # Get a random reference from the reference images for each variation
+            if self.references is not None:
+                style_image = self.references.get_random_reference()
             else:
                 style_image = None
             
@@ -267,7 +272,7 @@ class FineTunedGenerator:
         num_inference_steps: int = 30
     ) -> List[Image.Image]:
         """
-        Generate images that interpolate between training images.
+        Generate images that interpolate between reference images.
         
         Args:
             prompt: Text prompt for generation
@@ -280,18 +285,18 @@ class FineTunedGenerator:
         Returns:
             List of interpolated images
         """
-        if self.training_set is None or len(self.training_set.images) < 2:
-            print("Need at least 2 training images for interpolation")
+        if self.references is None or len(self.references.images) < 2:
+            print("Need at least 2 reference images for interpolation")
             return [self.generate_with_style_transfer(prompt, width=width, height=height)]
         
         interpolated = []
         
-        # Pick two random training images
-        idx1, idx2 = np.random.choice(len(self.training_set.images), 2, replace=False)
-        img1 = self.training_set.images[idx1].astype(np.float32)
-        img2 = self.training_set.images[idx2].astype(np.float32)
+        # Pick two random reference images
+        idx1, idx2 = np.random.choice(len(self.references.images), 2, replace=False)
+        img1 = self.references.images[idx1].astype(np.float32)
+        img2 = self.references.images[idx2].astype(np.float32)
         
-        print(f"Interpolating between training images {idx1} and {idx2}")
+        print(f"Interpolating between reference images {idx1} and {idx2}")
         
         for i in range(num_steps):
             # Linear interpolation weight
@@ -318,7 +323,7 @@ class FineTunedGenerator:
         return interpolated
 
 
-def create_training_collage(images: List[Image.Image], output_path: str, grid_size: Tuple[int, int] = None):
+def create_collage(images: List[Image.Image], output_path: str, grid_size: Tuple[int, int] = None):
     """Create a collage of generated images."""
     num_images = len(images)
     
@@ -346,45 +351,46 @@ def create_training_collage(images: List[Image.Image], output_path: str, grid_si
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Fine-tuned Stable Diffusion Image Generation with OpenVINO")
+    parser = argparse.ArgumentParser(description="Stable Diffusion image generation with OpenVINO, steered by reference images (no training)")
     parser.add_argument('model_dir', help="Path to the OpenVINO Stable Diffusion model")
     parser.add_argument('prompt', help="Text prompt for image generation")
-    parser.add_argument('--training-dir', '-t', help="Directory containing training images for fine-tuning")
+    parser.add_argument('--reference-dir', '-r', '--training-dir', '-t', dest='reference_dir',
+                        help="Folder of reference images; their blend is the start image (no training)")
     parser.add_argument('--output', '-o', default="output.png", help="Output image path")
     parser.add_argument('--width', type=int, default=512, help="Output image width")
     parser.add_argument('--height', type=int, default=512, help="Output image height")
     parser.add_argument('--strength', type=float, default=0.7, help="Style transfer strength (0.0-1.0)")
     parser.add_argument('--guidance-scale', type=float, default=7.5, help="Guidance scale for prompt following")
-    parser.add_argument('--num-steps', type=int, default=30, help="Number of inference steps")
+    parser.add_argument('--num-steps', type=int, default=20, help="Number of inference steps")
     parser.add_argument('--device', default='CPU', choices=['CPU', 'GPU', 'NPU'], help="Device for inference")
     parser.add_argument('--variations', type=int, default=1, help="Number of variations to generate")
-    parser.add_argument('--interpolate', action='store_true', help="Generate interpolated images between training samples")
+    parser.add_argument('--interpolate', action='store_true', help="Generate interpolated images between reference images")
     parser.add_argument('--interpolate-steps', type=int, default=5, help="Number of interpolation steps")
     parser.add_argument('--negative-prompt', default="", help="Negative prompt (things to avoid)")
-    parser.add_argument('--save-metadata', action='store_true', help="Save training set metadata")
+    parser.add_argument('--save-metadata', action='store_true', help="Save reference images metadata")
     
     args = parser.parse_args()
     
-    # Load training set if provided
-    training_set = None
-    if args.training_dir:
-        print(f"Loading training set from {args.training_dir}...")
-        training_set = ImageTrainingSet(args.training_dir, target_size=(args.width, args.height))
+    # Load reference images if provided
+    references = None
+    if args.reference_dir:
+        print(f"Loading reference images from {args.reference_dir}...")
+        references = ReferenceImages(args.reference_dir, target_size=(args.width, args.height))
         
         if args.save_metadata:
             metadata_path = Path(args.output).stem + "_metadata.json"
-            training_set.save_metadata(metadata_path)
-            print(f"Saved training set metadata to {metadata_path}")
+            references.save_metadata(metadata_path)
+            print(f"Saved reference images metadata to {metadata_path}")
     
     # Initialize generator
-    generator = FineTunedGenerator(
+    generator = ReferenceGuidedGenerator(
         model_dir=args.model_dir,
         device=args.device,
-        training_set=training_set
+        references=references
     )
     
     # Generate images based on mode
-    if args.interpolate and training_set is not None:
+    if args.interpolate and references is not None:
         print(f"Generating {args.interpolate_steps} interpolated images...")
         images = generator.generate_interpolated(
             prompt=args.prompt,
@@ -406,7 +412,7 @@ def main():
         
         # Create collage
         collage_path = output_dir / f"{output_base}_collage.png"
-        create_training_collage(images, str(collage_path))
+        create_collage(images, str(collage_path))
         
     elif args.variations > 1:
         print(f"Generating {args.variations} variations...")
@@ -431,7 +437,7 @@ def main():
         
         # Create collage
         collage_path = output_dir / f"{output_base}_collage.png"
-        create_training_collage(images, str(collage_path))
+        create_collage(images, str(collage_path))
         
     else:
         print("Generating single image...")
@@ -454,14 +460,14 @@ if __name__ == "__main__":
 
 
 # Example usage:
-# Single image with training set style:
-# python image_gen_ov_finetuned.py ./dreamlike_anime_1_0_ov/FP16 "A magical forest scene" --training-dir ./training_images --output styled_forest.png
+# Single image with reference images style:
+# python image_gen_ov_reference.py ./dreamlike_anime_1_0_ov/FP16 "A magical forest scene" --reference-dir ./reference_images --output styled_forest.png
 
 # Generate multiple variations:
-# python image_gen_ov_finetuned.py ./dreamlike_anime_1_0_ov/FP16 "A cyberpunk cityscape" --training-dir ./training_images --variations 4 --output variations.png
+# python image_gen_ov_reference.py ./dreamlike_anime_1_0_ov/FP16 "A cyberpunk cityscape" --reference-dir ./reference_images --variations 4 --output variations.png
 
-# Generate interpolated images between training samples:
-# python image_gen_ov_finetuned.py ./dreamlike_anime_1_0_ov/FP16 "A sunset over mountains" --training-dir ./training_images --interpolate --interpolate-steps 5 --output interpolated.png
+# Generate interpolated images between reference images:
+# python image_gen_ov_reference.py ./dreamlike_anime_1_0_ov/FP16 "A sunset over mountains" --reference-dir ./reference_images --interpolate --interpolate-steps 5 --output interpolated.png
 
-# Without training set (standard text-to-image):
-# python image_gen_ov_finetuned.py ./dreamlike_anime_1_0_ov/FP16 "A starry night sky" --output starry_night.png
+# Without reference images (standard text-to-image):
+# python image_gen_ov_reference.py ./dreamlike_anime_1_0_ov/FP16 "A starry night sky" --output starry_night.png
